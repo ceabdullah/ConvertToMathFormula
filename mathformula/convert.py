@@ -81,20 +81,30 @@ def build_messages(
     *,
     text: str | None = None,
     image_path: str | Path | None = None,
+    image_data_uri: str | None = None,
     output_format: str = "latex",
 ) -> list[dict[str, Any]]:
+    """Build the chat messages.
+
+    The image may come from disk (`image_path`) or already encoded
+    (`image_data_uri`) — the web front end captures frames in the browser and
+    posts a data URI, so there is no file to read.
+    """
     if output_format not in OUTPUT_FORMATS:
         raise ValueError(
             f"Unknown output format {output_format!r}. Choose from: {', '.join(OUTPUT_FORMATS)}"
         )
-    if not text and not image_path:
+    if image_path and image_data_uri:
+        raise ValueError("Pass image_path or image_data_uri, not both.")
+    if not text and not image_path and not image_data_uri:
         raise ValueError("Provide text, an image, or both.")
 
     instruction = f"Transcribe the mathematics as {_FORMAT_INSTRUCTIONS[output_format]}."
 
     content: list[dict[str, Any]] = []
-    if image_path:
-        content.append({"type": "image_url", "image_url": {"url": encode_image(image_path)}})
+    uri = image_data_uri or (encode_image(image_path) if image_path else None)
+    if uri:
+        content.append({"type": "image_url", "image_url": {"url": uri}})
         if text:
             instruction = f"{instruction}\n\nAdditional context: {text}"
     elif text:

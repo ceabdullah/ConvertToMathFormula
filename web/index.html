@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f10">
+<title>Convert to Math Formula</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <h1>Convert&nbsp;to&nbsp;Math&nbsp;Formula</h1>
+  <span id="status" class="pill pill-idle">checking…</span>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab is-active" role="tab" data-panel="panel-camera" aria-selected="true">Camera</button>
+  <button class="tab" role="tab" data-panel="panel-motion" aria-selected="false">Motion</button>
+</nav>
+
+<!-- ---------------------------------------------------------------- Camera -->
+<section id="panel-camera" class="panel is-active" role="tabpanel">
+  <p class="hint">Point the camera at an equation, or pick an image or video from your library.</p>
+
+  <div class="stage">
+    <video id="preview" playsinline muted autoplay></video>
+    <canvas id="grab" hidden></canvas>
+    <div id="camera-placeholder" class="placeholder">
+      <span>Camera off</span>
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="btn-camera" class="btn btn-primary">Start camera</button>
+    <button id="btn-flip" class="btn" disabled>Flip</button>
+  </div>
+
+  <div class="row">
+    <button id="btn-capture" class="btn btn-accent" disabled>Capture &amp; convert</button>
+  </div>
+
+  <label class="filepick">
+    <input id="file" type="file" accept="image/*,video/*">
+    <span>Choose image or video…</span>
+  </label>
+
+  <div id="video-scrub" class="scrub" hidden>
+    <label for="scrub">Frame at <output id="scrub-time">0.0</output>s</label>
+    <input id="scrub" type="range" min="0" max="100" value="0" step="0.1">
+    <button id="btn-scrub-convert" class="btn btn-accent">Convert this frame</button>
+  </div>
+
+  <details class="opts">
+    <summary>Options</summary>
+    <label>Output
+      <select id="format">
+        <option value="latex" selected>LaTeX</option>
+        <option value="asciimath">AsciiMath</option>
+        <option value="mathml">MathML</option>
+      </select>
+    </label>
+    <label>Hint for the model (optional)
+      <input id="note" type="text" placeholder="e.g. only the boxed equation">
+    </label>
+  </details>
+</section>
+
+<!-- ---------------------------------------------------------------- Motion -->
+<section id="panel-motion" class="panel" role="tabpanel">
+  <p class="hint">
+    Record the phone's motion, then fit a closed-form formula to the signal.
+    Try: rest it flat, swing it on a cord, or drop-and-catch it.
+  </p>
+
+  <div class="grid2">
+    <label>Sensor
+      <select id="sensor">
+        <option value="accelerationIncludingGravity" selected>Accelerometer (with gravity)</option>
+        <option value="acceleration">Linear acceleration</option>
+        <option value="rotationRate">Gyroscope</option>
+        <option value="orientation">Orientation</option>
+      </select>
+    </label>
+    <label>Channel
+      <select id="channel">
+        <option value="magnitude" selected>Magnitude</option>
+        <option value="x">x</option>
+        <option value="y">y</option>
+        <option value="z">z</option>
+      </select>
+    </label>
+  </div>
+
+  <label>Duration <output id="dur-out">8</output>s
+    <input id="duration" type="range" min="3" max="30" value="8" step="1">
+  </label>
+
+  <button id="btn-record" class="btn btn-accent">Start recording</button>
+
+  <div class="readout">
+    <div><span id="live-x">–</span><em>x</em></div>
+    <div><span id="live-y">–</span><em>y</em></div>
+    <div><span id="live-z">–</span><em>z</em></div>
+    <div><span id="live-n">0</span><em>samples</em></div>
+  </div>
+
+  <canvas id="live-chart" class="chart" height="150"></canvas>
+</section>
+
+<!-- ---------------------------------------------------------------- Result -->
+<section id="result" class="result" hidden>
+  <div class="result-head">
+    <h2>Formula</h2>
+    <button id="btn-copy" class="btn btn-small">Copy</button>
+  </div>
+  <pre id="formula" class="formula"></pre>
+  <div id="stats" class="stats"></div>
+  <canvas id="fit-chart" class="chart" height="170" hidden></canvas>
+  <details id="alt-wrap" hidden>
+    <summary>Other candidate models</summary>
+    <div id="alts" class="alts"></div>
+  </details>
+  <details id="raw-wrap" hidden>
+    <summary>Raw model reply</summary>
+    <pre id="raw" class="raw"></pre>
+  </details>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

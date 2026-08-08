@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import time
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 
@@ -31,6 +32,17 @@ class RateLimitError(NvidiaError):
     """Rate limited, and retries did not clear it."""
 
 
+def is_local_endpoint(base_url: str) -> bool:
+    """True for a NIM running on this machine, which serves without auth.
+
+    `docker run ... nvcr.io/nim/nvidia/cosmos3-reasoner` exposes an
+    OpenAI-compatible server on 127.0.0.1:8000 that takes no Authorization
+    header, so requiring a key there would be wrong.
+    """
+    host = urlparse(base_url).hostname or ""
+    return host in ("localhost", "127.0.0.1", "::1", "0.0.0.0") or host.endswith(".local")
+
+
 def _redact(key: str) -> str:
     """Render a key safely for logs and error messages."""
     if len(key) <= 12:
@@ -47,14 +59,15 @@ class NvidiaClient:
         timeout: float = DEFAULT_TIMEOUT,
         session: requests.Session | None = None,
     ) -> None:
+        self.base_url = (base_url or os.environ.get("NVIDIA_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
         self.api_key = api_key or os.environ.get("NVIDIA_API_KEY", "")
-        if not self.api_key:
+        if not self.api_key and not is_local_endpoint(self.base_url):
             raise AuthError(
                 "No API key. Set NVIDIA_API_KEY in the environment (or copy "
                 ".env.example to .env), or pass api_key=. Get one at "
-                "https://build.nvidia.com."
+                "https://build.nvidia.com. A NIM you run yourself needs no key — "
+                "point NVIDIA_BASE_URL at it, e.g. http://127.0.0.1:8000/v1."
             )
-        self.base_url = (base_url or os.environ.get("NVIDIA_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
         self.model = model or os.environ.get("NVIDIA_MODEL") or DEFAULT_MODEL
         self.timeout = timeout
         self._session = session or requests.Session()
@@ -76,10 +89,11 @@ class NvidiaClient:
             "stream": False,
         }
         headers = {
-            "Authorization": f"Bearer {self.api_key}",
             "Accept": "application/json",
             "Content-Type": "application/json",
         }
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
         url = f"{self.base_url}/chat/completions"
 
         last_error: str | None = None
